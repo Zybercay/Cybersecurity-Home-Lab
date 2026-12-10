@@ -6,33 +6,42 @@ This playbook outlines the procedures for detecting, containing, and eradicating
 
 ## 1. DETECTION
 
+> **A note on data sources.** These searches rely on **Sysmon** telemetry, which this lab routes to `index=endpoint` (see `configs/splunk/inputs.conf`). The relevant Sysmon events are **Event ID 1** (process creation, which includes the full command line) and **Event ID 3** (network connection). Sysmon's process-creation event is used instead of the Windows Security log's Event 4688 because 4688 requires extra Windows audit policy (Audit Process Creation plus command-line inclusion) to be enabled, and in this lab that log is routed to `index=security` rather than `endpoint`. Sysmon fields differ from the Security log: a created process is `Image` (not `NewProcessName`), and network addresses are `SourceIp` / `DestinationIp`.
+
 ### Splunk Alerts
 
 | Alert Name | Search Query | Trigger |
 |------------|--------------|---------|
-| Reverse Shell Detection | index=endpoint (EventCode=4688 CommandLine="*whoami*" OR "*net user*") OR (EventCode=3 DestinationPort=4444) | Results > 0 |
-| Suspicious Command | index=endpoint CommandLine="*whoami*" OR "*net user*" | Results > 0 |
+| Reverse Shell Detection | index=endpoint (EventCode=1 (CommandLine="*whoami*" OR CommandLine="*net user*")) OR (EventCode=3 DestinationPort=4444) | Results > 0 |
+| Suspicious Command | index=endpoint EventCode=1 (CommandLine="*whoami*" OR CommandLine="*net user*") | Results > 0 |
 | Malicious Network Connection | index=endpoint EventCode=3 DestinationPort=4444 | Results > 0 |
 
 ### Manual Investigation
 
 ```spl
-# 1. Check for suspicious process creation
-index=endpoint EventCode=4688
-| table _time, User, CommandLine, NewProcessName
-| search CommandLine="*.exe" OR CommandLine="*.ps1"
+# 1. Check for suspicious process creation (Sysmon Event ID 1)
+index=endpoint EventCode=1
+| table _time, User, CommandLine, Image, ParentImage
+| search Image="*.exe" OR CommandLine="*.ps1"
 | sort -_time
+```
 
-# 2. Check for network connections
-index=endpoint EventCode=3 sourcetype=XmlWinEventLog
-| table _time, User, SourceAddress, DestinationAddress, DestinationPort
+```spl
+# 2. Check for network connections (Sysmon Event ID 3)
+index=endpoint EventCode=3
+| table _time, User, Image, SourceIp, DestinationIp, DestinationPort
 | search DestinationPort=4444
+| sort -_time
+```
 
-# 3. Check for suspicious downloads
-index=endpoint EventCode=4688 CommandLine="*http://192.168.20.10*"
+```spl
+# 3. Check for suspicious downloads (Sysmon Event ID 1)
+index=endpoint EventCode=1 CommandLine="*http://192.168.20.10*"
+```
 
-# 4. Check for PowerShell execution
-index=endpoint EventCode=4688 CommandLine="*powershell*" OR "*cmd.exe*"
+```spl
+# 4. Check for PowerShell / cmd execution (Sysmon Event ID 1)
+index=endpoint EventCode=1 (CommandLine="*powershell*" OR CommandLine="*cmd.exe*")
 ```
 
 ## 2. CONTAINMENT
@@ -345,34 +354,34 @@ sc delete "MeterpreterService"
 
 ## Appendix B: Splunk Queries
 
-### Process Creation Monitoring
+### Process Creation Monitoring (Sysmon Event ID 1)
 
 ```spl
-index=endpoint EventCode=4688
-| table _time, User, CommandLine, NewProcessName
+index=endpoint EventCode=1
+| table _time, User, CommandLine, Image, ParentImage
 | sort -_time
 ```
 
-### Suspicious Command Detection
+### Suspicious Command Detection (Sysmon Event ID 1)
 
 ```spl
-index=endpoint CommandLine="*whoami*" OR CommandLine="*net user*" OR CommandLine="*ipconfig*"
+index=endpoint EventCode=1 (CommandLine="*whoami*" OR CommandLine="*net user*" OR CommandLine="*ipconfig*")
 | stats count by _time, User, CommandLine
 ```
 
-### Reverse Shell Detection
+### Reverse Shell Detection (Sysmon Event ID 3)
 
 ```spl
 index=endpoint EventCode=3 DestinationPort=4444
-| table _time, User, SourceAddress, DestinationAddress, DestinationPort
+| table _time, User, Image, SourceIp, DestinationIp, DestinationPort
 | sort -_time
 ```
 
-### Malware File Detection
+### Malware File Detection (Sysmon Event ID 1)
 
 ```spl
-index=endpoint NewProcessName="*.pdf.exe"
-| table _time, User, CommandLine, NewProcessName
+index=endpoint EventCode=1 Image="*.pdf.exe"
+| table _time, User, CommandLine, Image
 | sort -_time
 ```
 
