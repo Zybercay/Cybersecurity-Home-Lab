@@ -55,7 +55,9 @@ See the `configs/splunk/inputs.conf` file in this repository for the full config
 1. **Dashboards → New Dashboard**
 2. Name: `Security Operations Center`
 3. Add panels for:
-   - Process Creation (EventCode=4688)
-   - Malware Detection (`resume.pdf.exe`)
-   - Network Connections (EventCode=3)
-   - Failed Logins (EventCode=4625)
+   - Process Creation — Sysmon Event ID 1, `index=endpoint EventCode=1`
+   - Malware Detection — `index=endpoint EventCode=1 Image="*.pdf.exe"`
+   - Network Connections — Sysmon Event ID 3, `index=endpoint EventCode=3`
+   - Failed Logins — Windows Security Event 4625, `index=security EventCode=4625`
+
+> Note the index: Sysmon events are in `index=endpoint`, while Windows Security log events (such as failed logins, Event 4625) are in `index=security` per `inputs.conf`.
