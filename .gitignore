@@ -18,8 +18,11 @@ desktop.ini
 *.log
 *.evtx
 
-# Prevent compiled executables (GitHub scans for malware)
+# Prevent compiled executables and generated payloads (GitHub scans for malware)
+# NOTE: *.ps1 is intentionally NOT ignored — this repo ships its own PowerShell
+# scripts under scripts/windows/. The generated attack payloads (resume.pdf.exe,
+# payload.ps1, etc.) are created in ~/attacks on the Kali VM, outside this repo,
+# so they are never committed regardless.
 *.exe
-*.ps1
 *.dll
 *.msi
