@@ -33,8 +33,11 @@
 5. Partitioning: **Auto (ZFS)**
 6. Disk: Select the only disk (`vtbd0`)
 7. ZFS Configuration: Accept defaults
-8. When complete → Select **Reboot**
-9. Remove the ISO: Devices → Optical Drives → Remove disk
+8. Wait for the installer to finish copying files. When it shows **Installation complete**, it will ask whether you want to reboot. **Do not reboot yet.**
+9. **Remove the installer ISO first.** This is important: if the ISO is still attached when the VM reboots, it will boot back into the installer and you will loop back to the start of setup instead of booting your installed system. In the VirtualBox window menu, click **Devices → Optical Drives → Remove disk from virtual drive**. If it warns about a force unmount, confirm it.
+10. Now select **Reboot**. The VM will restart and boot from the disk into the installed pfSense.
+
+> If you accidentally rebooted before removing the ISO and landed back in the installer, that's fine — don't reinstall. Just power the VM off (**Machine → ACPI Shutdown**, or close the window and choose **Power off**), then remove the ISO a different way: select the VM → **Settings → Storage** → click the ISO under the optical controller → click the disc icon on the right → **Remove disk from virtual drive** → **OK**. Then start the VM again and it will boot the installed system.
 
 ## Step 4: Interface Assignment
 
