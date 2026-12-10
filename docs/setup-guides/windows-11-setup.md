@@ -28,6 +28,21 @@
 - Enable 3D Acceleration
 - Graphics Controller: VBoxSVGA
 
+### Network Adapter (Important)
+
+This step puts the Windows VM on the trusted LAN segment so it can reach pfSense and the Kali attacker. Do this while the VM is powered off.
+
+1. In VirtualBox, select the **Windows11-Target** VM.
+2. Click **Settings** → **Network**.
+3. On the **Adapter 1** tab, make sure **Enable Network Adapter** is checked.
+4. In the **Attached to** dropdown, select **Internal Network**.
+5. In the **Name** field, type exactly: `LabNet-LAN`
+   - This name must match the LAN internal network you assigned to pfSense's Adapter 2 in the pfSense setup guide. If the names differ by even one character, the VMs will not see each other.
+6. Leave all other adapter tabs (Adapter 2, 3, 4) disabled.
+7. Click **OK** to save.
+
+> Build pfSense first. The Windows VM has no working network until pfSense is running and handing out the LAN gateway at `192.168.10.1`.
+
 ## Step 2: Install Windows 11
 
 ### Installation Process
