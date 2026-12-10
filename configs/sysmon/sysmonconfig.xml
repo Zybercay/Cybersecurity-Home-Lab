@@ -1,15 +1,72 @@
-Open your web browser in Windows 11 VM
+<Sysmon schemaversion="4.82">
+  <!--
+    Cybersecurity Home Lab - Sysmon configuration
 
-Go to: https://github.com/olafhartong/sysmon-modular/blob/master/sysmonconfig.xml
+    Purpose: capture the endpoint telemetry this lab's Splunk searches rely on,
+    especially process creation (Event ID 1), network connections (Event ID 3),
+    and DNS queries (Event ID 22).
 
-Press Ctrl+A (Select All) → Ctrl+C (Copy)
+    This is a deliberately broad, lab-focused config: it logs nearly everything
+    so detections always have data to work with. It is NOT tuned for a production
+    endpoint, where this volume would be too noisy. For a production-grade,
+    curated config see https://github.com/olafhartong/sysmon-modular
 
-Go back to File Explorer and create
+    Install:   .\Sysmon64.exe -accepteula -i .\sysmonconfig.xml
+    Update:    .\Sysmon64.exe -c .\sysmonconfig.xml
+    Uninstall: .\Sysmon64.exe -u
+  -->
 
-C:\configs\sysmon\sysmonconfig.xml
+  <HashAlgorithms>SHA256</HashAlgorithms>
+  <CheckRevocation>False</CheckRevocation>
 
-in the sysmonconfig.xml (edit) 
+  <EventFiltering>
 
-Press Ctrl+V (Paste)
+    <!-- Event ID 1: Process creation. Log all. -->
+    <ProcessCreate onmatch="exclude" />
 
-Save
+    <!-- Event ID 2: A process changed a file creation time. Log all. -->
+    <FileCreateTime onmatch="exclude" />
+
+    <!-- Event ID 3: Network connection. Log all outbound/inbound.
+         This is what catches the reverse shell to port 4444. -->
+    <NetworkConnect onmatch="exclude" />
+
+    <!-- Event ID 5: Process terminated. Log all. -->
+    <ProcessTerminate onmatch="exclude" />
+
+    <!-- Event ID 6: Driver loaded. Log all. -->
+    <DriverLoad onmatch="exclude" />
+
+    <!-- Event ID 7: Image (DLL) loaded. Noisy; left off by default.
+         Include nothing = log nothing for this event. -->
+    <ImageLoad onmatch="include" />
+
+    <!-- Event ID 8: CreateRemoteThread (code injection). Log all. -->
+    <CreateRemoteThread onmatch="exclude" />
+
+    <!-- Event ID 9: Raw disk access. Log all. -->
+    <RawAccessRead onmatch="exclude" />
+
+    <!-- Event ID 10: Process accessed another process. Noisy; off by default. -->
+    <ProcessAccess onmatch="include" />
+
+    <!-- Event ID 11: File created. Log all (catches dropped payloads). -->
+    <FileCreate onmatch="exclude" />
+
+    <!-- Event IDs 12/13/14: Registry events. Log all (catches persistence). -->
+    <RegistryEvent onmatch="exclude" />
+
+    <!-- Event ID 15: Alternate data stream created. Log all. -->
+    <FileCreateStreamHash onmatch="exclude" />
+
+    <!-- Event ID 17/18: Named pipe created/connected. Log all. -->
+    <PipeEvent onmatch="exclude" />
+
+    <!-- Event ID 22: DNS query. Log all. -->
+    <DnsQuery onmatch="exclude" />
+
+    <!-- Event ID 23: File deleted (archived). Off by default to save space. -->
+    <FileDelete onmatch="include" />
+
+  </EventFiltering>
+</Sysmon>
